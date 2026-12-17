@@ -1,0 +1,229 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user profile stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Matches the user's authenticated auth.uid."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name or display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Unique email address of the user."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The phone number of the user."
+        },
+        "safetyStatus": {
+          "type": "string",
+          "enum": ["safe", "emergency"],
+          "description": "Current status of the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the user was registered."
+        },
+        "lastUpdated": {
+          "type": "string",
+          "description": "A Firestore server timestamp of the last status change."
+        }
+      },
+      "required": ["userId", "name", "email"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "A trusted guardian or emergency contact.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The owning user ID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the contact."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number of the contact."
+        },
+        "relationship": {
+          "type": "string",
+          "description": "Relationship with the user."
+        },
+        "isPrimary": {
+          "type": "boolean",
+          "description": "True if designated as a primary emergency responder."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "When the connection was added."
+        }
+      },
+      "required": ["userId", "name", "phone"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "A chat message from the user or assistant.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The user ID who authored the chat context."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "The role who generated this message."
+        },
+        "content": {
+          "type": "string",
+          "description": "Content body of the message."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "When the message was committed."
+        }
+      },
+      "required": ["userId", "role", "content"]
+    },
+    "Log": {
+      "title": "Log",
+      "description": "A safety log entry for SOS, proactive status, or general logs.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner of the log."
+        },
+        "type": {
+          "type": "string",
+          "description": "Log type such as sos, checkin, or general."
+        },
+        "message": {
+          "type": "string",
+          "description": "Text description of the action."
+        },
+        "location": {
+          "type": "object",
+          "description": "Optional lat/lng location of the user."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Committed server timestamp."
+        }
+      },
+      "required": ["userId", "type", "message"]
+    },
+    "Call": {
+      "title": "Call",
+      "description": "Call records for tracking and anomalies.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Associated user."
+        },
+        "number": {
+          "type": "string",
+          "description": "Contact or caller number."
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of call."
+        },
+        "time": {
+          "type": "string",
+          "description": "Date-time or string representation."
+        }
+      },
+      "required": ["userId", "number", "type"]
+    },
+    "SmsLog": {
+      "title": "SmsLog",
+      "description": "SMS log record stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner of the message trace."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Target phone number."
+        },
+        "message": {
+          "type": "string",
+          "description": "Body content."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp."
+        }
+      },
+      "required": ["userId", "phoneNumber", "message"]
+    },
+    "Location": {
+      "title": "Location",
+      "description": "Geographical updates synced for safety tracking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Associated user ID."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp."
+        }
+      },
+      "required": ["userId", "lat", "lng"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "The collection of user profiles."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": "Contact",
+      "description": "Trusted emergency contacts for a given user."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": "Chat",
+      "description": "Archived safety advisor chatbot conversations."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": "Log",
+      "description": "Chronological safety logs or SOS events."
+    },
+    "/calls/{callId}": {
+      "schema": "Call",
+      "description": "Incoming/outgoing phone calls for checking scams."
+    },
+    "/sms_logs/{smsId}": {
+      "schema": "SmsLog",
+      "description": "SMS logs tracked."
+    },
+    "/locations/{locationId}": {
+      "schema": "Location",
+      "description": "Real-time geographical breadcrumbs."
+    }
+  }
+}

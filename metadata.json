@@ -1,0 +1,12 @@
+{
+  "name": "Remix: SafeAura AI",
+  "description": "Intelligent Personal Safety Companion with AI decision engine, real-time tracking, and emergency SOS.",
+  "requestFramePermissions": [
+    "geolocation",
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

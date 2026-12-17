@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. DEFAULT DENY ALL CATCH-ALL
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS / PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- ENTITY SCHEMA VALIDATORS ---
+
+    function isValidUser(data, userId) {
+      return data.userId == userId
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.email is string && data.email.size() <= 128
+        && (data.phone == null || (data.phone is string && data.phone.size() <= 30))
+        && data.safetyStatus in ['safe', 'emergency'];
+    }
+
+    function isValidContact(data, ownerId) {
+      return data.userId == ownerId
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() > 0 && data.phone.size() <= 30
+        && (data.relationship == null || (data.relationship is string && data.relationship.size() <= 50))
+        && (data.isPrimary == null || data.isPrimary is bool);
+    }
+
+    function isValidChat(data, ownerId) {
+      return data.userId == ownerId
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() <= 10000;
+    }
+
+    function isValidLog(data, ownerId) {
+      return data.userId == ownerId
+        && data.type is string && data.type.size() <= 50
+        && data.message is string && data.message.size() <= 500;
+    }
+
+    function isValidCall(data) {
+      return data.userId == request.auth.uid
+        && data.phoneNumber is string && data.phoneNumber.size() <= 50
+        && data.type is string && data.type.size() <= 50;
+    }
+
+    function isValidSmsLog(data) {
+      return data.userId == request.auth.uid
+        && data.phoneNumber is string && data.phoneNumber.size() <= 50
+        && data.message is string && data.message.size() <= 500;
+    }
+
+    function isValidLocation(data) {
+      return data.userId == request.auth.uid
+        && data.lat is number
+        && data.lng is number;
+    }
+
+    // --- SECURITY RULE PATHS ---
+
+    // USERS COLLECTION
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data, userId);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data, userId) && (
+        // Enforce that immutable fields can't be mutated carelessly
+        request.resource.data.userId == resource.data.userId
+      );
+      allow delete: if false; // Profiles are durable and cannot be deleted via browser clients
+    }
+
+    // CONTACTS SUB-COLLECTION
+    match /users/{userId}/contacts/{contactId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(contactId) && isValidContact(request.resource.data, userId);
+      allow update: if isOwner(userId) && isValidId(contactId) && isValidContact(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+    }
+
+    // CHATS SUB-COLLECTION
+    match /users/{userId}/chats/{chatId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(chatId) && isValidChat(request.resource.data, userId);
+      allow update: if false; // Chats are append-only to preserve diagnostic history
+      allow delete: if isOwner(userId);
+    }
+
+    // LOGS SUB-COLLECTION
+    match /users/{userId}/logs/{logId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(logId) && isValidLog(request.resource.data, userId);
+      allow update, delete: if false; // Logs are immutable audit traces
+    }
+
+    // CALLS ROOT DIRECTION
+    match /calls/{callId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(callId) && isValidCall(request.resource.data);
+      allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // SMS LOGS ROOT DIRECTION
+    match /sms_logs/{smsId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(smsId) && isValidSmsLog(request.resource.data);
+      allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // LOCATIONS ROOT DIRECTION
+    match /locations/{locationId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(locationId) && isValidLocation(request.resource.data);
+      allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}
